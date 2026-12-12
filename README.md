@@ -1,82 +1,205 @@
-# AegisCloud — Kubernetes Observability and Safe Recovery MVP
+﻿# AegisCloud — Autonomous Cloud Optimization Platform
 
-AegisCloud is a local Kubernetes resilience prototype. It reads Kubernetes Deployments/Pods, optionally collects resource metrics through `metrics.k8s.io`, persists metric samples and anomaly events in PostgreSQL, and provides approval-gated, bounded Deployment scaling.
+AegisCloud is a Kubernetes observability, anomaly detection, and safe recovery platform. It combines a React dashboard, FastAPI backend, PostgreSQL, Kubernetes integration, and Prometheus monitoring to help operators monitor workloads and make controlled infrastructure decisions.
 
-## Current implementation boundaries
+## Key Features
 
-- **Implemented in this source:** FastAPI + PostgreSQL service registry; Kubernetes read-only cluster/workload/pod discovery; optional Kubernetes Metrics API collection; persistent metric samples, anomalies, incidents, recovery plans, approvals and audit logs; threshold detection with optional Isolation Forest when the optional scikit-learn package is installed and enough historical samples exist; dry-run recovery; backend checks for real scaling.
-- **Optional component:** Prometheus for application `/metrics` scraping. It is deployed separately with `monitoring/prometheus.yaml`.
-- **Real recovery is disabled by default.** It additionally requires an admin token, a persisted approved plan, emergency stop released, an allowlisted Deployment/namespace, and a replica count within the configured bound.
-- **Not production security:** the role selector in the frontend is a demonstration control, not authentication. Protect the API with real identity/authentication before production use.
-- **Dependency correlation:** the demo dependency chain `api-gateway → orders-service → payments-service` is seeded as declared configuration; recent anomalies are correlated only when both ends of a configured edge have anomaly events. This is not automatic service-mesh discovery.
-- **Not fabricated:** HTTP request rate/latency and model evaluation metrics are not reported unless instrumented/labelled data is available.
+- **Live dashboard:** View Kubernetes cluster status, registered services, workload health, and incidents.
+- **Kubernetes monitoring:** Discover nodes, deployments, pods, and workload status.
+- **Prometheus integration:** Connect monitoring data and application metrics.
+- **Anomaly detection:** Identify unusual workload behavior using configured thresholds and optional machine-learning support.
+- **Optimization:** Review workload utilization and configuration recommendations.
+- **Incident management:** Track incidents and related monitoring events.
+- **Recovery plans:** Create recovery plans and review approval requirements.
+- **Authentication:** JWT-based login, session restoration, and authenticated frontend routes.
+- **Role authorization:** Backend role checks for sensitive operations, including recovery-plan approval and recovery execution.
+- **Audit logging:** Maintain records of important operational decisions.
+- **Safety controls:** Real recovery is disabled by default. Dry-run and approval checks help prevent unintended infrastructure changes.
 
-## 1. Protect existing credentials
+## Technology Stack
 
-Do not delete your current `aegis-api/.env` or root `.env`. The example files are templates only. Do not upload `.env` to GitHub or share it.
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| UI and charts | React Router, Recharts, Lucide |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL, SQLAlchemy |
+| Authentication | JWT, Argon2 password hashing |
+| Infrastructure | Docker, Kubernetes, Minikube |
+| Monitoring | Prometheus |
+| API documentation | FastAPI Swagger UI |
 
-The backend uses the existing database `aegiscloud`. `Base.metadata.create_all()` only creates missing tables; it does not drop or recreate existing tables. New tables are `metric_samples`, `anomaly_events`, `recovery_plans`, `recovery_approvals`, and `system_settings`.
+## Project Structure
 
-## 2. Install backend dependencies
-
-In PowerShell:
-```powershell
-cd C:\Users\chara\OneDrive\Desktop\aegiscloud\aegis-api
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-# Optional: install the Isolation Forest dependency if a compatible wheel is available for your Python version
-python -m pip install -r requirements-ml.txt
+```text
+AegisCloud/
+├── aegis-api/
+│   ├── auth.py
+│   ├── main.py
+│   ├── models.py
+│   ├── database.py
+│   ├── kubernetes_integration.py
+│   ├── prometheus_integration.py
+│   └── requirements.txt
+├── demo-services/
+├── k8s/
+├── monitoring/
+├── scripts/
+├── src/
+│   ├── components/
+│   ├── context/
+│   ├── layouts/
+│   ├── pages/
+│   ├── services/
+│   └── types/
+├── .env.example
+├── .gitignore
+├── IMPLEMENTATION_STATUS.md
+├── package.json
+└── README.md
 ```
 
-Keep your existing `.env` unchanged. Add the optional variables from `.env.example` to the existing file only if needed. Do not replace your current DB values. Keep:
-- `AEGIS_ENABLE_REAL_RECOVERY=false`
-- `AEGIS_EMERGENCY_STOP=true`
-- `PROMETHEUS_URL=http://localhost:9090`
+## Prerequisites
 
-## 3. Switch the frontend from mock mode
+Install the following before running the project:
 
-Back up your root `.env` first. Edit only the `VITE_USE_MOCK` value to `false` and keep:
+- Node.js and npm
+- Python
+- PostgreSQL
+- Docker Desktop
+- Minikube
+- kubectl
+
+## Installation and Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/AP24110010159/AegisCloud.git
+cd AegisCloud
+```
+
+### 2. Configure environment variables
+
+Create your local environment files using the example templates where applicable.
+
+Keep your existing database settings and credentials. Never commit `.env` files or share their contents.
+
+Important backend safety settings:
+
 ```env
-VITE_API_BASE_URL=http://localhost:8000
+AEGIS_ENABLE_REAL_RECOVERY=false
+AEGIS_EMERGENCY_STOP=true
+PROMETHEUS_URL=http://localhost:9090
+```
+
+Configure the database connection, JWT secret, and bootstrap administrator secret in the backend environment file as required by the application.
+
+Configure the frontend API URL to use:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8001
 VITE_USE_MOCK=false
 VITE_USE_REAL_SERVICES=true
 ```
-Restart Vite after changing the file.
 
-## 4. Start backend and frontend
+Do not put backend secrets or administrator tokens in frontend environment variables.
 
-Backend terminal:
+### 3. Install backend dependencies
+
+Open PowerShell:
+
 ```powershell
-cd C:\Users\chara\OneDrive\Desktop\aegiscloud\aegis-api
+cd aegis-api
 .\.venv\Scripts\Activate.ps1
-python -m uvicorn main:app --reload
+python -m pip install -r requirements.txt
 ```
 
-Frontend terminal:
+If creating a new Python virtual environment:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+### 4. Start the backend
+
+From the `aegis-api` directory:
+
+```powershell
+uvicorn main:app --port 8001
+```
+
+Backend API:
+
+http://127.0.0.1:8001
+
+Swagger API documentation:
+
+http://127.0.0.1:8001/docs
+
+### 5. Start the frontend
+
+Open another PowerShell terminal:
+
 ```powershell
 cd C:\Users\chara\OneDrive\Desktop\aegiscloud
 npm install
 npm run typecheck
 npm run build
-npm run dev
+npm run dev -- --port 5175
 ```
 
-Open `http://localhost:5173` and API docs at `http://localhost:8000/docs`.
+Open the application:
 
-## 5. Enable live Kubernetes metrics
+http://localhost:5175
+
+Keep the backend and frontend terminals running while using the application.
+
+## Authentication and Authorization
+
+AegisCloud includes JWT-based authentication.
+
+Available authentication endpoints:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/auth/register` | Register a user |
+| POST | `/api/v1/auth/bootstrap-admin` | Create the initial administrator |
+| POST | `/api/v1/auth/login` | Authenticate and receive a token |
+| GET | `/api/v1/auth/me` | Retrieve the authenticated user |
+
+The initial administrator is created through the protected bootstrap process using the configured bootstrap secret. New registrations receive the Viewer role by default.
+
+The frontend provides login and logout functionality and protects application routes from unauthenticated access.
+
+The backend enforces role checks on sensitive operations. Not every read-only API endpoint should be assumed to require authentication. Additional security hardening is required before production deployment.
+
+## Kubernetes Setup
+
+Start Minikube:
 
 ```powershell
+minikube start
 minikube status
+```
+
+Enable the metrics server:
+
+```powershell
 minikube addons enable metrics-server
 kubectl get nodes
 kubectl top nodes
 kubectl top pods -A
 ```
-Metrics can take a minute or two to become available. The Python Kubernetes client uses your local kubeconfig; run the backend as the same Windows user that owns the Minikube kubeconfig.
 
-## 6. Build and deploy demo microservices
+The metrics API may need a short time to become available.
+
+### Deploy demo services
 
 From the project root:
+
 ```powershell
 minikube image build -t aegiscloud-demo:local .\demo-services
 kubectl apply -f .\k8s\demo-apps.yaml
@@ -86,40 +209,109 @@ kubectl rollout status deployment/payments-service
 kubectl get deployments,pods,services
 ```
 
-The demo services expose `/health`, `/work` (bounded CPU test), and Prometheus `/metrics`. Use `kubectl port-forward service/orders-service 8001:80` and call `http://localhost:8001/work?iterations=3000000` for a bounded load demonstration.
+For a bounded workload demonstration, use a separate port:
 
-## 7. Deploy Prometheus (optional, resource usage approx. 256 MiB requested)
+```powershell
+kubectl port-forward service/orders-service 8081:80
+```
+
+Then open:
+
+http://localhost:8081/work?iterations=3000000
+
+### Prometheus setup
+
+Deploy Prometheus:
 
 ```powershell
 kubectl apply -f .\monitoring\prometheus.yaml
 kubectl rollout status deployment/aegis-prometheus
 kubectl port-forward service/aegis-prometheus 9090:9090
 ```
-In another terminal, add `PROMETHEUS_URL=http://localhost:9090` to `aegis-api/.env` and restart FastAPI. Check `http://localhost:9090/targets` and `http://localhost:8000/api/v1/prometheus/status`.
 
-## 8. Test the workflow
+Prometheus dashboard:
 
-1. Check cluster: `GET /api/v1/cluster/status`.
-2. Check workloads: `GET /api/v1/kubernetes/workloads?namespace=default`.
-3. Check pods and metrics: `GET /api/v1/kubernetes/pods`, `GET /api/v1/metrics`.
-4. Collect metric history: `POST /api/v1/metrics/collect`.
-5. Run detection: `POST /api/v1/anomalies/detect`.
-6. Create a recovery plan from the Recovery Plans page.
-7. Approve/reject it in Approvals & Safety.
-8. Use **Dry-run**. It must explicitly report that no Kubernetes resource was changed.
+http://localhost:9090
 
-## 9. Real recovery safety
+Targets:
 
-Real scaling is intentionally disabled by default. Do not enable it for a first demo. If you later test it in a disposable local cluster, first set `AEGIS_ENABLE_REAL_RECOVERY=true`, create a strong `AEGIS_ADMIN_TOKEN`, ensure emergency stop is false via the protected endpoint, approve the plan, and use only an allowlisted demo Deployment. Send the token only in the `X-Aegis-Admin-Token` header; never put it in frontend code, Vite variables, screenshots, or Git.
+http://localhost:9090/targets
 
-## 10. Troubleshooting
+Ensure the backend Prometheus URL is configured as:
 
-- Kubernetes unavailable: `kubectl config current-context` should be `minikube`; run `kubectl get nodes`.
-- Metrics unavailable: enable metrics-server and verify `kubectl top pods -A`.
-- Prometheus unavailable: verify `kubectl get pods -l app=aegis-prometheus`, port-forward, and `PROMETHEUS_URL`.
-- Database connection error: confirm PostgreSQL service is running and preserve your existing `.env` DB settings.
-- Frontend shows mock data: set root `.env` `VITE_USE_MOCK=false`, then restart Vite.
+```env
+PROMETHEUS_URL=http://localhost:9090
+```
 
-## Academic note
+Restart the backend after changing its environment configuration.
 
-This is a local demonstrator, not a production self-healing platform. Evaluate anomaly detection with a labelled dataset before reporting precision/recall/F1. Kubernetes itself restarts failed containers; AegisCloud adds observability, anomaly evidence, persisted decisions, safety gates, controlled scaling, and audit records.
+## Main API Areas
+
+The backend provides API functionality for:
+
+- Authentication and user information
+- Dashboard information
+- Kubernetes cluster status
+- Workloads, deployments, and pods
+- Metrics collection and history
+- Anomaly detection
+- Service dependencies
+- Incident management
+- Optimization recommendations
+- Recovery plans and approvals
+- Safety controls
+- Recovery execution
+- Audit logs
+- Prometheus integration
+
+See `/docs` for the available routes and request schemas.
+
+## Recovery Safety
+
+Real Kubernetes recovery is intentionally disabled by default.
+
+The recovery workflow includes approval checks, authorization, safety controls, allowlisted resources, and bounded scaling.
+
+Dry-run should be used for initial demonstrations. It must not modify Kubernetes resources.
+
+Do not enable real recovery on a production cluster or an unfamiliar environment. Keep administrator tokens and JWT secrets out of source control, frontend code, screenshots, and public documentation.
+
+## Testing Checklist
+
+- [ ] Backend starts successfully.
+- [ ] Frontend builds successfully.
+- [ ] Administrator login works.
+- [ ] Logout works.
+- [ ] Protected frontend routes redirect unauthenticated users to login.
+- [ ] Dashboard retrieves live backend data.
+- [ ] Kubernetes connection and workload discovery work.
+- [ ] Metrics are available when the Kubernetes metrics API is enabled.
+- [ ] Optimization recommendations load.
+- [ ] Recovery plan and approval workflows work.
+- [ ] Dry-run confirms that no Kubernetes resources were changed.
+- [ ] Real recovery remains disabled.
+
+## Security Notes
+
+- Never commit `.env` files.
+- Use strong, unique JWT and bootstrap secrets.
+- Keep real recovery disabled unless deliberately testing in a disposable cluster.
+- Protect administrator credentials.
+- Review backend authorization before exposing the API publicly.
+- This project is a local demonstrator and is not yet a production-hardened cloud control plane.
+
+## Academic and Project Scope
+
+AegisCloud demonstrates how cloud observability, Kubernetes integration, anomaly detection, optimization recommendations, and approval-gated recovery can work together.
+
+It is intended as an educational and development prototype. Machine-learning performance should be evaluated using a labelled dataset before reporting precision, recall, or F1 scores.
+
+## Author
+
+**Ram Charan**
+
+GitHub: https://github.com/AP24110010159
+
+## Repository
+
+https://github.com/AP24110010159/AegisCloud
