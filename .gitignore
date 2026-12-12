@@ -1,0 +1,37 @@
+# Frontend dependencies and build
+node_modules/
+dist/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python
+.venv/
+**/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Backups
+*.backup*
+*.auth-backup
+
+# OS files
+.DS_Store
+Thumbs.db
+*.bak
+*.bak

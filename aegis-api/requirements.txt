@@ -1,0 +1,8 @@
+
+fastapi[standard]>=0.115
+sqlalchemy>=2.0
+psycopg[binary]>=3.2
+python-dotenv>=1.0
+kubernetes>=32.0
+pwdlib[argon2]>=0.2
+PyJWT>=2.10
